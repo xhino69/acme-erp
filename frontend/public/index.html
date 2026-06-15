@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ERP ACME Ferreterías</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background:#0f172a; color:#e2e8f0; min-height:100vh; }
+    .hidden { display:none!important; }
+
+    /* LOGIN */
+    #login-page { display:flex; align-items:center; justify-content:center; min-height:100vh; }
+    .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:40px; width:100%; max-width:400px; }
+    .card h1 { text-align:center; color:#38bdf8; font-size:24px; margin-bottom:6px; }
+    .card p  { text-align:center; color:#64748b; font-size:13px; margin-bottom:28px; }
+    .badge { display:inline-block; background:#0f2a3f; border:1px solid #0ea5e9; color:#38bdf8; font-size:11px; padding:3px 10px; border-radius:20px; margin:0 auto 20px; display:block; width:fit-content; }
+    label { display:block; font-size:12px; color:#94a3b8; text-transform:uppercase; margin-bottom:5px; margin-top:16px; }
+    input[type=text], input[type=password] { width:100%; padding:11px 14px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#e2e8f0; font-size:14px; outline:none; }
+    input:focus { border-color:#38bdf8; }
+    .btn { width:100%; padding:12px; background:#0ea5e9; border:none; border-radius:8px; color:#fff; font-size:15px; font-weight:600; cursor:pointer; margin-top:22px; }
+    .btn:hover { background:#0284c7; }
+    .btn:disabled { background:#334155; cursor:not-allowed; }
+    .error { background:#3f1212; border:1px solid #7f1d1d; color:#fca5a5; padding:10px; border-radius:8px; font-size:13px; margin-top:14px; }
+    .mfa-box { border-top:1px solid #334155; margin-top:20px; padding-top:20px; }
+    .mfa-hint { font-size:12px; color:#64748b; text-align:center; margin-top:8px; }
+
+    /* DASHBOARD */
+    #dashboard-page { display:none; }
+    .navbar { background:#1e293b; border-bottom:1px solid #334155; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; }
+    .navbar .brand { color:#38bdf8; font-weight:700; font-size:18px; }
+    .navbar .right { display:flex; align-items:center; gap:12px; }
+    .role-badge { background:#0f2a3f; border:1px solid #0ea5e9; color:#38bdf8; font-size:11px; padding:2px 10px; border-radius:10px; }
+    .btn-out { background:none; border:1px solid #475569; color:#94a3b8; padding:6px 14px; border-radius:6px; cursor:pointer; font-size:13px; }
+    .btn-out:hover { border-color:#ef4444; color:#ef4444; }
+
+    .main { padding:28px 32px; max-width:1100px; margin:0 auto; }
+    .sec-banner { background:#0f2a1a; border:1px solid #166534; border-radius:8px; padding:12px 18px; color:#4ade80; font-size:13px; margin-bottom:24px; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:28px; }
+    .stat { background:#1e293b; border:1px solid #334155; border-radius:10px; padding:20px; }
+    .stat .label { font-size:12px; color:#64748b; text-transform:uppercase; }
+    .stat .val { font-size:26px; font-weight:700; color:#38bdf8; margin:6px 0 2px; }
+    .stat .sub { font-size:12px; color:#94a3b8; }
+
+    .section { background:#1e293b; border:1px solid #334155; border-radius:10px; padding:24px; margin-bottom:24px; }
+    .section h3 { font-size:16px; font-weight:600; margin-bottom:16px; }
+
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+    .form-row input { width:100%; padding:10px 12px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#e2e8f0; font-size:14px; outline:none; }
+    .form-row input:focus { border-color:#38bdf8; }
+    .btn-add { padding:10px 24px; background:#0ea5e9; border:none; border-radius:8px; color:#fff; font-weight:600; cursor:pointer; }
+
+    .search { width:100%; padding:10px 14px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#e2e8f0; font-size:14px; outline:none; margin-bottom:14px; }
+    .search:focus { border-color:#38bdf8; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th { text-align:left; padding:10px 14px; color:#64748b; font-size:12px; text-transform:uppercase; border-bottom:1px solid #334155; }
+    td { padding:12px 14px; border-bottom:1px solid #1e293b; color:#cbd5e1; }
+    tr:hover td { background:#0f2a3f; }
+    .badge-stock { padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+    .ok  { background:#052e16; color:#4ade80; }
+    .low { background:#422006; color:#fb923c; }
+    .out { background:#3f1212; color:#f87171; }
+
+    /* MFA SETUP */
+    .mfa-setup { text-align:center; }
+    .mfa-setup img { max-width:200px; margin:16px auto; display:block; border:4px solid #fff; border-radius:8px; }
+    .mfa-setup p { font-size:13px; color:#94a3b8; margin-bottom:12px; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-page">
+  <div class="card">
+    <h1>⚙ ERP ACME</h1>
+    <p>Sistema de Gestión Ferreterías</p>
+    <span class="badge">🔒 Autenticación Segura JWT + MFA</span>
+
+    <form id="login-form">
+      <label>Usuario</label>
+      <input type="text" id="username" placeholder="Ingrese su usuario" required>
+      <label>Contraseña</label>
+      <input type="password" id="password" placeholder="Ingrese su contraseña" required>
+
+      <div id="mfa-section" class="mfa-box hidden">
+        <label>Código MFA (Google Authenticator)</label>
+        <input type="text" id="mfa-token" placeholder="6 dígitos" maxlength="6">
+        <p class="mfa-hint">Abra Google Authenticator e ingrese el código de ACME-ERP</p>
+      </div>
+
+      <button type="submit" class="btn" id="login-btn">Iniciar Sesión</button>
+      <div id="login-error" class="error hidden"></div>
+    </form>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard-page">
+  <nav class="navbar">
+    <span class="brand">⚙ ERP ACME Ferreterías</span>
+    <div class="right">
+      <span id="nav-user">—</span>
+      <span class="role-badge" id="nav-role">—</span>
+      <button class="btn-out" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="sec-banner">
+      🛡 Sesión autenticada con JWT · Acceso condicional habilitado · PostgreSQL conectado
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="label">Productos</div><div class="val" id="stat-total">—</div><div class="sub">en inventario</div></div>
+      <div class="stat"><div class="label">Stock bajo</div><div class="val" id="stat-bajo" style="color:#fb923c">—</div><div class="sub">menos de 20 unidades</div></div>
+      <div class="stat"><div class="label">Sin stock</div><div class="val" id="stat-sin" style="color:#f87171">—</div><div class="sub">agotados</div></div>
+      <div class="stat"><div class="label">Usuario</div><div class="val" style="font-size:18px" id="stat-user">—</div><div class="sub">sesión activa</div></div>
+    </div>
+
+    <!-- Agregar producto -->
+    <div class="section">
+      <h3>➕ Agregar Producto</h3>
+      <div class="form-row">
+        <input type="text" id="p-nombre" placeholder="Nombre del producto">
+        <input type="text" id="p-desc" placeholder="Descripción">
+      </div>
+      <div class="form-row">
+        <input type="number" id="p-precio" placeholder="Precio ($)">
+        <input type="number" id="p-stock" placeholder="Stock">
+      </div>
+      <button class="btn-add" onclick="agregarProducto()">Agregar Producto</button>
+      <div id="add-msg" style="margin-top:10px;font-size:13px;color:#4ade80"></div>
+    </div>
+
+    <!-- Lista productos -->
+    <div class="section">
+      <h3>📦 Lista de Productos</h3>
+      <input type="text" class="search" id="search" placeholder="Buscar producto..." oninput="filtrar(this.value)">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Nombre</th><th>Descripción</th><th>Precio</th><th>Stock</th></tr>
+        </thead>
+        <tbody id="tabla-productos"></tbody>
+      </table>
+    </div>
+
+    <!-- Configurar MFA -->
+    <div class="section">
+      <h3>🔐 Configurar MFA</h3>
+      <div id="mfa-setup-area">
+        <button class="btn-add" onclick="setupMFA()">Generar QR para Google Authenticator</button>
+        <div id="mfa-qr" class="mfa-setup hidden">
+          <p>Escanea este QR con Google Authenticator:</p>
+          <img id="qr-img" src="">
+          <p>Luego ingresa el código para activar MFA:</p>
+          <input type="text" id="mfa-confirm" placeholder="Código de 6 dígitos" maxlength="6" style="width:200px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;text-align:center;font-size:18px">
+          <br><br>
+          <button class="btn-add" onclick="activarMFA()">Activar MFA</button>
+          <div id="mfa-msg" style="margin-top:10px;font-size:13px;color:#4ade80"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let token = localStorage.getItem('acme_token');
+  let todosProductos = [];
+
+  if (token) mostrarDashboard();
+
+  // ── LOGIN ──────────────────────────────────────────────────
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('login-btn');
+    const err = document.getElementById('login-error');
+    btn.disabled = true;
+    btn.textContent = 'Autenticando...';
+    err.classList.add('hidden');
+
+    const body = {
+      username: document.getElementById('username').value,
+      password: document.getElementById('password').value,
+    };
+    const mfa = document.getElementById('mfa-token').value;
+    if (mfa) body.mfa_token = mfa;
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+
+      if (res.status === 206 && data.mfa_required) {
+        document.getElementById('mfa-section').classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Verificar MFA';
+        return;
+      }
+      if (!res.ok) throw new Error(data.error || 'Error de autenticación');
+
+      token = data.token;
+      localStorage.setItem('acme_token', token);
+      mostrarDashboard(data.user);
+    } catch (e) {
+      err.textContent = e.message;
+      err.classList.remove('hidden');
+      btn.disabled = false;
+      btn.textContent = 'Iniciar Sesión';
+    }
+  });
+
+  // ── DASHBOARD ──────────────────────────────────────────────
+  async function mostrarDashboard(user) {
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('dashboard-page').style.display = 'block';
+    await cargarProductos();
+  }
+
+  async function cargarProductos() {
+    try {
+      const res = await fetch('/api/productos', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.status === 401 || res.status === 403) { logout(); return; }
+      todosProductos = await res.json();
+      renderTabla(todosProductos);
+      actualizarStats();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function renderTabla(productos) {
+    const tbody = document.getElementById('tabla-productos');
+    tbody.innerHTML = productos.map(p => {
+      const sc = p.stock === 0 ? 'out' : p.stock < 20 ? 'low' : 'ok';
+      const sl = p.stock === 0 ? 'Sin stock' : p.stock < 20 ? 'Stock bajo' : 'OK';
+      return `<tr>
+        <td>${p.id}</td>
+        <td>${p.nombre}</td>
+        <td>${p.descripcion || '—'}</td>
+        <td>$${parseInt(p.precio).toLocaleString('es-CL')}</td>
+        <td><span class="badge-stock ${sc}">${p.stock} — ${sl}</span></td>
+      </tr>`;
+    }).join('');
+
+    // Stats usuario desde token
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      document.getElementById('nav-user').textContent = payload.username;
+      document.getElementById('nav-role').textContent = payload.role;
+      document.getElementById('stat-user').textContent = payload.username;
+    } catch {}
+  }
+
+  function actualizarStats() {
+    document.getElementById('stat-total').textContent = todosProductos.length;
+    document.getElementById('stat-bajo').textContent = todosProductos.filter(p => p.stock > 0 && p.stock < 20).length;
+    document.getElementById('stat-sin').textContent = todosProductos.filter(p => p.stock === 0).length;
+  }
+
+  function filtrar(val) {
+    const filtrados = todosProductos.filter(p =>
+      p.nombre.toLowerCase().includes(val.toLowerCase()) ||
+      (p.descripcion || '').toLowerCase().includes(val.toLowerCase())
+    );
+    renderTabla(filtrados);
+  }
+
+  // ── AGREGAR PRODUCTO ───────────────────────────────────────
+  async function agregarProducto() {
+    const nombre = document.getElementById('p-nombre').value;
+    const desc   = document.getElementById('p-desc').value;
+    const precio = document.getElementById('p-precio').value;
+    const stock  = document.getElementById('p-stock').value;
+    const msg    = document.getElementById('add-msg');
+
+    if (!nombre || !precio) { msg.style.color='#f87171'; msg.textContent='Nombre y precio son obligatorios.'; return; }
+
+    try {
+      const res = await fetch('/api/productos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ nombre, descripcion: desc, precio: parseFloat(precio), stock: parseInt(stock) || 0 })
+      });
+      if (!res.ok) throw new Error('Error al agregar');
+      msg.style.color = '#4ade80';
+      msg.textContent = '✓ Producto agregado correctamente.';
+      document.getElementById('p-nombre').value = '';
+      document.getElementById('p-desc').value = '';
+      document.getElementById('p-precio').value = '';
+      document.getElementById('p-stock').value = '';
+      await cargarProductos();
+    } catch (e) {
+      msg.style.color = '#f87171';
+      msg.textContent = e.message;
+    }
+  }
+
+  // ── MFA SETUP ──────────────────────────────────────────────
+  async function setupMFA() {
+    const res = await fetch('/api/auth/mfa/setup', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    document.getElementById('qr-img').src = data.qr;
+    document.getElementById('mfa-qr').classList.remove('hidden');
+  }
+
+  async function activarMFA() {
+    const code = document.getElementById('mfa-confirm').value;
+    const msg  = document.getElementById('mfa-msg');
+    const res  = await fetch('/api/auth/mfa/enable', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ mfa_token: code })
+    });
+    const data = await res.json();
+    if (res.ok) { msg.style.color='#4ade80'; msg.textContent='✓ MFA activado. Próximo login pedirá el código.'; }
+    else        { msg.style.color='#f87171'; msg.textContent=data.error; }
+  }
+
+  function logout() {
+    localStorage.removeItem('acme_token');
+    token = null;
+    document.getElementById('dashboard-page').style.display = 'none';
+    document.getElementById('login-page').style.display = 'flex';
+    document.getElementById('login-form').reset();
+    document.getElementById('mfa-section').classList.add('hidden');
+    document.getElementById('login-btn').textContent = 'Iniciar Sesión';
+  }
+</script>
+</body>
+</html>

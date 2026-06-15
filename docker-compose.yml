@@ -1,0 +1,44 @@
+version: '3.9'
+
+services:
+
+  db:
+    image: postgres:15-alpine
+    container_name: acme-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: acme_erp
+      POSTGRES_USER: acme_admin
+      POSTGRES_PASSWORD: acme1234
+    volumes:
+      - acme_db_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - acme-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acme_admin -d acme_erp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: acme-frontend
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3000:3000"
+    networks:
+      - acme-net
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  acme-net:
+    driver: bridge
+
+volumes:
+  acme_db_data:
